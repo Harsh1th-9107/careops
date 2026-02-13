@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: careops_db
+    environment:
+      POSTGRES_USER: careops_user
+      POSTGRES_PASSWORD: careops_password
+      POSTGRES_DB: careops_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - careops_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: careops_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - careops_network
+
+  backend:
+    build: .
+    container_name: careops_backend
+    environment:
+      DATABASE_URL: postgresql://careops_user:careops_password@db:5432/careops_db
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    networks:
+      - careops_network
+    volumes:
+      - .:/app
+
+volumes:
+  postgres_data:
+
+networks:
+  careops_network:
+    driver: bridge
